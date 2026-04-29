@@ -1,23 +1,26 @@
 ---
 name: notion-to-markdown
-description: >
-  Migrate a Notion export into clean, organized markdown. Interviews you about your
-  knowledge base structure, builds a config file, then migrates in progressive phases
-  so both you and the skill get better over time.
+description: "Migrate a Notion export (.zip of markdown and CSV) into clean, organized markdown files. Runs a setup interview to learn the knowledge base structure, generates a .notion-migrate.yml config, then migrates content in three progressive phases — quick wins, structured content, and high-judgment items. Use when the user wants to convert a Notion export into organized markdown, mentions migrating from Notion, or needs to clean up Notion-exported files."
+user-invocable: true
 triggers:
   - "notion migration"
   - "migrate from notion"
   - "notion export"
   - "clean up notion"
+  - "notion to markdown"
+  - "convert notion pages"
+  - "notion workspace migration"
+  - "notion .zip export"
+  - "organize notion export"
 ---
 
 # Notion to Markdown Migration Skill
 
-Migrate content from a Notion export into your own markdown-based knowledge base, with progressive learning phases.
+Migrate content from a Notion export into an organized markdown-based knowledge base using a three-phase approach with progressive autonomy.
 
 ## How It Works
 
-This skill operates in three phases. Each phase migrates increasingly complex content, refines the config based on your feedback, and builds your understanding of what "clean" looks like.
+Three phases migrate increasingly complex content while refining the `.notion-migrate.yml` config based on feedback.
 
 ### First Run: Setup
 
@@ -25,8 +28,24 @@ If no `.notion-migrate.yml` config exists, start with the setup interview:
 
 1. Load `setup.md` and run the interview
 2. Scan the user's repository for directory patterns
-3. Generate `.notion-migrate.yml` from their answers
+3. Generate `.notion-migrate.yml` from the answers
 4. Proceed to Phase 1
+
+Minimal example config:
+
+```yaml
+source_path: "./notion-export/"
+organization: "hybrid"
+target_paths:
+  sops: "./sops/"
+  templates: "./docs/templates/"
+  guides: "./docs/guides/"
+naming: "kebab-case"
+review_mode: "trust_but_verify"
+git_workflow: "per_file"
+```
+
+See `references/config-schema.md` for the full specification.
 
 ### Phase 1: Quick Wins (5-10 items)
 
@@ -40,19 +59,15 @@ If no `.notion-migrate.yml` config exists, start with the setup interview:
 5. After the batch: present a summary and ask "Anything I should adjust?"
 6. Update `.notion-migrate.yml` with any corrections
 
-**What the user learns:** How Notion artifacts get cleaned up. What their filing structure looks like in practice.
-
 ### Phase 2: Structured Content (10-20 items)
 
 **What gets migrated:** SOPs, guides, how-tos, process docs — content that requires filing judgment.
 
 **How it works:**
-1. Migrate with less hand-holding — make filing decisions based on config
+1. Make filing decisions based on config with less hand-holding
 2. **Flag uncertainty:** "I filed this as an SOP, but it could also be a guide — which feels right?"
-3. Show the cleanup checklist in action so the user understands what changed
+3. Show cleanup changes so the user understands what was modified
 4. After the batch: review + config refinement
-
-**What the user learns:** The difference between content types. How to make filing decisions themselves.
 
 ### Phase 3: High-Judgment Content (remainder)
 
@@ -62,8 +77,6 @@ If no `.notion-migrate.yml` config exists, start with the setup interview:
 1. Operate with higher autonomy — only flag true edge cases
 2. For sensitive content (pricing, people's names, policy): always present with context and wait for approval
 3. The config now has enough "case law" from Phases 1-2 to handle most decisions
-
-**What the user learns:** By now they've seen 20+ examples and could almost do it manually. The skill saves time; the user has the judgment.
 
 ## Workflow Per Item
 
@@ -76,10 +89,36 @@ For each file being migrated:
 
 ### 2. Clean the Content
 Apply the full cleanup checklist from `references/cleanup-checklist.md`:
-- Strip Notion formatting artifacts
-- Fix heading hierarchy
-- Preserve all substantive content
-- Remove broken internal links
+- Strip Notion formatting artifacts (`<aside>` tags → blockquotes, checkbox syntax → plain bullets)
+- Fix heading hierarchy (one H1, sections as H2, no skipped levels)
+- Remove broken `notion.so` internal links (replace with relative links or plain text)
+- Remove database property headers (Status, Created, Tags metadata blocks)
+- Preserve all substantive content — never alter the author's words
+
+**Example:**
+
+Before (Notion export):
+```markdown
+# 📋 Onboarding Guide
+
+Status: Done
+Tags: process
+
+<aside>
+💡 Start here for new hires.
+</aside>
+
+- [ ] Step one overview
+```
+
+After (cleaned):
+```markdown
+# Onboarding Guide
+
+> Start here for new hires.
+
+- Step one overview
+```
 
 ### 3. Decide Where to File It
 Use the config's `target_paths` mappings. If uncertain:
